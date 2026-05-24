@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1779603185456,
+      "tag": "0000_stale_carmella_unuscione",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1779604394034,
+      "tag": "0001_typical_network",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1779604604325,
+      "tag": "0002_journal_embeddings",
+      "breakpoints": true
+    }
+  ]
+}
