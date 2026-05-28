@@ -13,6 +13,20 @@ const nextConfig: NextConfig = {
     "sqlite-vec-linux-x64",
     "sqlite-vec-windows-x64",
   ],
+  images: {
+    // External image sources allowed in <Image>. Add hostnames here when
+    // we introduce more remote sources.
+    remotePatterns: [
+      // Google Maps Place Photos (nearby_places.image_url)
+      {
+        protocol: "https",
+        hostname: "maps.googleapis.com",
+        pathname: "/maps/api/place/photo",
+      },
+      // YouTube thumbnails (used if/when we render a player preview)
+      { protocol: "https", hostname: "i.ytimg.com" },
+    ],
+  },
 };
 
 export default nextConfig;

@@ -1,6 +1,8 @@
 import "server-only";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
+import { filterToVocab, MOOD_VOCAB, type Mood } from "./mood-vocab";
+
 const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) {
   throw new Error("GEMINI_API_KEY is not set");
@@ -8,6 +10,8 @@ if (!apiKey) {
 
 const genAI = new GoogleGenerativeAI(apiKey);
 const chatModel = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+// flash-lite is cheaper + separate quota bucket — use it for short utility prompts.
+export const liteModel = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
 const embeddingModel = genAI.getGenerativeModel({ model: "gemini-embedding-001" });
 
 export const EMBEDDING_DIM = 768;
@@ -36,10 +40,15 @@ export async function generateTags(content: string): Promise<string[]> {
   );
 }
 
-export async function generateMoodTags(content: string): Promise<string[]> {
-  return generateJsonArray(
-    `Identify 2-5 mood/emotion labels present in this journal entry. Return ONLY a JSON array of lowercase single-word emotions (e.g. ["anxious","hopeful","tired"]). No prose or markdown. Content: ${content}`,
+export async function generateMoodTags(content: string): Promise<Mood[]> {
+  const raw = await generateJsonArray(
+    `Identify 2-4 mood/emotion labels present in this journal entry.
+Pick ONLY from this exact list and use the exact spelling:
+${MOOD_VOCAB.join(", ")}
+
+If multiple moods apply, list the strongest first. Return ONLY a JSON array of lowercase strings drawn from that list. No prose, no markdown, no extra labels. Content: ${content}`,
   );
+  return filterToVocab(raw);
 }
 
 export async function generateKeywords(content: string): Promise<string[]> {
