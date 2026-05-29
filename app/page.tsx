@@ -1,65 +1,147 @@
-import Image from "next/image";
+import { redirect } from "next/navigation";
 
-export default function Home() {
+import { getSession } from "@/lib/auth/dal";
+
+import { Grain, FlourishDivider } from "@/components/landing/decorations";
+import { LandingTopNav } from "@/components/landing/top-nav";
+import { LandingHero } from "@/components/landing/hero";
+import { FeatureSpread } from "@/components/landing/feature-spread";
+import { HowItWorks } from "@/components/landing/how-it-works";
+import { PrivacyBlock } from "@/components/landing/privacy-block";
+import { FinalCta } from "@/components/landing/final-cta";
+import { LandingFooter } from "@/components/landing/footer";
+import {
+  MockActivity,
+  MockChart,
+  MockChat,
+  MockJournal,
+} from "@/components/landing/mocks";
+
+export default async function HomePage() {
+  // If you're already signed in, the landing page isn't for you.
+  const session = await getSession();
+  if (session) redirect("/dashboard");
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="relative isolate flex min-h-screen flex-col bg-stone-50 text-stone-900 dark:bg-[#0c100e] dark:text-stone-100">
+      <Grain />
+      <LandingTopNav />
+
+      <main className="flex flex-1 flex-col">
+        <LandingHero />
+
+        <FlourishDivider />
+
+        <FeatureSpread
+          number="/ 01"
+          kicker="Journal"
+          title={
+            <>
+              Write today.
+              <br />
+              Notice yourself{" "}
+              <em className="italic text-emerald-800 dark:text-emerald-300">
+                tomorrow
+              </em>
+              .
+            </>
+          }
+          body={
+            <>
+              Every entry quietly picks up a summary, mood tags, and keywords —
+              automatically, in the background. The structure is for noticing
+              patterns, not policing them.
+            </>
+          }
+          visual={<MockJournal />}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        <FeatureSpread
+          flip
+          number="/ 02"
+          kicker="Memory · RAG"
+          title={
+            <>
+              A friend that{" "}
+              <em className="italic text-emerald-800 dark:text-emerald-300">
+                actually
+              </em>{" "}
+              remembers.
+            </>
+          }
+          body={
+            <>
+              Conversations pull from your past entries, your recent moods, and
+              the things you&apos;ve explicitly asked the assistant to remember.
+              Less repeating yourself. More feeling heard.
+            </>
+          }
+          visual={<MockChat />}
+        />
+
+        <FeatureSpread
+          number="/ 03"
+          kicker="Patterns"
+          title={
+            <>
+              See your weeks
+              <br />
+              before you live
+              <br />
+              through them{" "}
+              <em className="italic text-emerald-800 dark:text-emerald-300">
+                again
+              </em>
+              .
+            </>
+          }
+          body={
+            <>
+              Mood distributions, journaling cadence, completed wellness
+              activities. The dashboard surfaces what you&apos;d miss
+              day-to-day.
+            </>
+          }
+          visual={<MockChart />}
+        />
+
+        <FeatureSpread
+          flip
+          number="/ 04"
+          kicker="Activities"
+          title={
+            <>
+              Small acts.
+              <br />
+              <em className="italic text-emerald-800 dark:text-emerald-300">
+                Right
+              </em>{" "}
+              when you need them.
+            </>
+          }
+          body={
+            <>
+              When you&apos;re tired or stressed, the model picks activities
+              that match. Mark one done. It factors into next week&apos;s view.
+            </>
+          }
+          visual={<MockActivity />}
+        />
+
+        <FlourishDivider />
+
+        <HowItWorks />
+
+        <FlourishDivider />
+
+        <PrivacyBlock />
+
+        <FlourishDivider />
+
+        <FinalCta />
       </main>
+
+      <LandingFooter />
     </div>
   );
 }

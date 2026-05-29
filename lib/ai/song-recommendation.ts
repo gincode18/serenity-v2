@@ -49,7 +49,7 @@ Write ONE short YouTube search query (4-8 words, no quotes, no punctuation) that
 
 Output ONLY the query string. No quotes, no preamble, no markdown.`;
 
-  const res = await liteModel.generateContent(prompt);
+  const res = await liteModel().generateContent(prompt);
   const text = (await res.response).text().trim();
   // Strip surrounding quotes if Gemini added them anyway.
   const cleaned = text.replace(/^["'`]+|["'`]+$/g, "").replace(/\s+/g, " ").trim();

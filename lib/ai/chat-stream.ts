@@ -6,9 +6,15 @@ import { appendMessage, touchChatUpdatedAt } from "../db/queries/chats";
 import type { ChatMessageRow } from "../db/queries/chats";
 import { buildChatContext, formatChatContext } from "./chat-context";
 
-const apiKey = process.env.GEMINI_API_KEY;
-if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
-const genAI = new GoogleGenerativeAI(apiKey);
+// Lazy-init so `next build`'s page-data step doesn't fail when env is empty.
+let cachedClient: GoogleGenerativeAI | null = null;
+function getClient(): GoogleGenerativeAI {
+  if (cachedClient) return cachedClient;
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
+  cachedClient = new GoogleGenerativeAI(apiKey);
+  return cachedClient;
+}
 
 type IncomingMessage = { role: "user" | "assistant"; content: string };
 
@@ -26,7 +32,7 @@ export async function streamChatReply(opts: {
     prior: opts.prior.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
   });
 
-  const model = genAI.getGenerativeModel({
+  const model = getClient().getGenerativeModel({
     model: "gemini-2.5-flash",
     systemInstruction: { role: "model", parts: [{ text: SYSTEM_PROMPT }] },
   });

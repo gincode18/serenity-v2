@@ -1,18 +1,34 @@
 import "server-only";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI, type GenerativeModel } from "@google/generative-ai";
 
 import { filterToVocab, MOOD_VOCAB, type Mood } from "./mood-vocab";
 
-const apiKey = process.env.GEMINI_API_KEY;
-if (!apiKey) {
-  throw new Error("GEMINI_API_KEY is not set");
+// Lazy-init the Gemini client + models so `next build` doesn't throw when env
+// vars aren't set (the build's "collect page data" step imports every route
+// module without runtime env). All public helpers below call these getters
+// instead of holding top-level references.
+let cachedClient: GoogleGenerativeAI | null = null;
+
+function getClient(): GoogleGenerativeAI {
+  if (cachedClient) return cachedClient;
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
+  cachedClient = new GoogleGenerativeAI(apiKey);
+  return cachedClient;
 }
 
-const genAI = new GoogleGenerativeAI(apiKey);
-const chatModel = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+function chatModel(): GenerativeModel {
+  return getClient().getGenerativeModel({ model: "gemini-2.5-flash" });
+}
+
 // flash-lite is cheaper + separate quota bucket — use it for short utility prompts.
-export const liteModel = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
-const embeddingModel = genAI.getGenerativeModel({ model: "gemini-embedding-001" });
+export function liteModel(): GenerativeModel {
+  return getClient().getGenerativeModel({ model: "gemini-2.5-flash-lite" });
+}
+
+function embeddingModel(): GenerativeModel {
+  return getClient().getGenerativeModel({ model: "gemini-embedding-001" });
+}
 
 export const EMBEDDING_DIM = 768;
 
@@ -24,7 +40,7 @@ function stripFence(text: string): string {
 }
 
 async function generateJsonArray(prompt: string): Promise<string[]> {
-  const res = await chatModel.generateContent(prompt);
+  const res = await chatModel().generateContent(prompt);
   const txt = stripFence((await res.response).text());
   try {
     const parsed = JSON.parse(txt);
@@ -58,7 +74,7 @@ export async function generateKeywords(content: string): Promise<string[]> {
 }
 
 export async function generateSummary(content: string): Promise<string> {
-  const res = await chatModel.generateContent(
+  const res = await chatModel().generateContent(
     `Write a 1-2 sentence summary of this journal entry in the first person, as if continuing the writer's own voice. No preamble. Content: ${content}`,
   );
   return (await res.response).text().trim();
@@ -87,10 +103,11 @@ Tags: ${(j.tags ?? []).join(", ")}
 
   // gemini-embedding-001 defaults to 3072 dims; we request 768 to match our vec0 table.
   // outputDimensionality is supported by the REST API but not yet typed in @google/generative-ai.
-  const res = await embeddingModel.embedContent({
+  const model = embeddingModel();
+  const res = await model.embedContent({
     content: { role: "user", parts: [{ text }] },
     outputDimensionality: EMBEDDING_DIM,
-  } as unknown as Parameters<typeof embeddingModel.embedContent>[0]);
+  } as unknown as Parameters<typeof model.embedContent>[0]);
   const vec = res.embedding.values;
   if (vec.length !== EMBEDDING_DIM) {
     throw new Error(`Embedding dim mismatch: got ${vec.length}, expected ${EMBEDDING_DIM}`);

@@ -1,0 +1,51 @@
+# Serenity v2 — self-hosted compose file.
+#
+# Tuned for a single-user Raspberry Pi deployment behind a Cloudflare Tunnel,
+# but works identically on any Linux box with Docker.
+#
+#   docker compose up -d --build
+#   docker compose logs -f
+#   docker compose down
+#
+# See DEPLOY.md for the full runbook, including how to back up the database.
+
+services:
+  serenity:
+    container_name: serenity
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # The container listens on 3000 internally; we expose it on 3002 on the
+    # host because the user already has something on 3000. Cloudflare Tunnel
+    # should point at 127.0.0.1:3002.
+    ports:
+      - "3002:3000"
+
+    # All secrets + config live in .env.local on the host. The compose file
+    # itself stays committable (no keys baked in).
+    env_file:
+      - .env.local
+
+    # The DB inside the container lives at /app/data/serenity.db (set by the
+    # Dockerfile via DATABASE_PATH). We bind-mount the host's ./data into the
+    # container so the file persists across rebuilds.
+    volumes:
+      - ./data:/app/data
+
+    restart: unless-stopped
+
+    # If the container goes unhealthy, Docker will restart it (paired with
+    # restart: unless-stopped above).
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+    # Keep container logs bounded so the Pi's SD card doesn't fill up.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,51 @@
+# Build context exclusions. Keep this tight — every MB sent to the daemon
+# slows down `docker build` and bloats image layers.
+
+# Dependencies are reinstalled inside the image
+node_modules
+.pnpm-store
+
+# Build artefacts
+.next
+out
+dist
+*.tsbuildinfo
+next-env.d.ts
+
+# Local database files — NEVER bake into an image
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# Local env (compose mounts it separately at runtime)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+
+# Editor / OS noise
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+*.swp
+*.swo
+
+# Docs we don't need in the image
+README.md
+DEPLOY.md
+flow.md
+plan.md
+*.md
+AGENTS.md
+CLAUDE.md
+
+# CI / tooling
+.github
+.eslintcache
+coverage
+.husky
