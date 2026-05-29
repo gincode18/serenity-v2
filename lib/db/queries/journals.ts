@@ -141,42 +141,86 @@ export function matchJournals(opts: {
 
   // We join the vec0 virtual table to journals. Date-match boost mirrors the
   // original plpgsql: an exact-date journal is forced to similarity 1.0.
+  //
+  // NOTE: using anonymous `?` placeholders bound in order. Numbered (`?N`)
+  // placeholders that *repeat* in the SQL trip up better-sqlite3 12's
+  // parameter accounting ("Too many parameter values were provided") even
+  // though sqlite itself supports them. Verbose but unambiguous.
   const rows = sqliteConn
     .prepare(
       `
       SELECT
         j.*,
         CASE
-          WHEN ?2 IS NOT NULL AND date(j.created_at / 1000, 'unixepoch') = ?2 THEN 1.0
-          ELSE 1.0 - vec_distance_cosine(e.embedding, ?1)
+          WHEN ? IS NOT NULL AND date(j.created_at / 1000, 'unixepoch') = ? THEN 1.0
+          ELSE 1.0 - vec_distance_cosine(e.embedding, ?)
         END AS similarity
       FROM journal_embeddings e
       JOIN journals j ON j.id = e.journal_id
-      WHERE j.user_id = ?3
+      WHERE j.user_id = ?
         AND (
-          ?2 IS NOT NULL AND date(j.created_at / 1000, 'unixepoch') = ?2
-          OR 1.0 - vec_distance_cosine(e.embedding, ?1) > ?4
+          (? IS NOT NULL AND date(j.created_at / 1000, 'unixepoch') = ?)
+          OR (1.0 - vec_distance_cosine(e.embedding, ?) > ?)
         )
       ORDER BY similarity DESC, j.created_at DESC
-      LIMIT ?5
+      LIMIT ?
       `,
     )
-    .all(queryBuf, targetDateIso, opts.userId, opts.matchThreshold, opts.matchCount) as Array<
-    JournalRow & { similarity: number }
-  >;
+    .all(
+      targetDateIso, //        CASE WHEN ?
+      targetDateIso, //        CASE = ?
+      queryBuf, //             CASE ELSE vec_distance_cosine
+      opts.userId, //          WHERE user_id = ?
+      targetDateIso, //        WHERE ? IS NOT NULL
+      targetDateIso, //        WHERE date = ?
+      queryBuf, //             WHERE vec_distance_cosine
+      opts.matchThreshold, //  WHERE > ?
+      opts.matchCount, //      LIMIT ?
+    ) as RawJournalRow[];
 
-  return rows.map((row) => ({
-    ...row,
-    moodTags: parseJson<string[]>(row.moodTags),
+  // Map snake_case raw columns to the camelCase shape callers expect.
+  // Drizzle's column aliasing only kicks in for `db.select()` calls — raw
+  // `sqliteConn.prepare().all()` returns the on-disk column names verbatim.
+  return rows.map<MatchResult>((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    title: row.title,
+    content: row.content,
+    summary: row.summary,
+    moodTags: parseJson<string[]>(row.mood_tags),
+    song: row.song,
     keywords: parseJson<string[]>(row.keywords),
+    latestArticles: parseJson(row.latest_articles),
+    nearbyPlaces: parseJson(row.nearby_places),
     sentences: parseJson<string[]>(row.sentences),
     tags: parseJson<string[]>(row.tags),
-    latestArticles: parseJson(row.latestArticles),
-    nearbyPlaces: parseJson(row.nearbyPlaces),
-    isProcessing: Boolean(row.isProcessing),
-    createdAt: row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt as unknown as number),
+    isProcessing: Boolean(row.is_processing),
+    location: row.location,
+    createdAt: new Date(row.created_at),
+    similarity: row.similarity,
   }));
 }
+
+// Shape returned by the raw vector-search SQL above — mirrors the actual
+// SQLite column names, NOT the Drizzle camelCase aliases.
+type RawJournalRow = {
+  id: string;
+  user_id: string;
+  title: string | null;
+  content: string;
+  summary: string | null;
+  mood_tags: string | null;
+  song: string | null;
+  keywords: string | null;
+  latest_articles: string | null;
+  nearby_places: string | null;
+  sentences: string | null;
+  tags: string | null;
+  is_processing: number;
+  location: string | null;
+  created_at: number;
+  similarity: number;
+};
 
 function parseJson<T = unknown>(v: unknown): T | null {
   if (v == null) return null;
