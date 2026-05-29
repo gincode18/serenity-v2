@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm rebuild:*)",
+      "Bash(npm run:*)",
+      "Read(//etc/cloudflared/**)",
+      "Bash(sudo sed:*)",
+      "Bash(sudo cat:*)",
+      "Bash(sudo tee:*)",
+      "Bash(cp /etc/cloudflared/config.yml ~/.cloudflared/config.yml)",
+      "Bash(cloudflared tunnel:*)",
+      "Bash(sudo systemctl:*)"
+    ],
+    "additionalDirectories": [
+      "/etc/cloudflared"
+    ]
+  }
+}
